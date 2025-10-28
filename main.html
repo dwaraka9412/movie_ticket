@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineMax - Premium Movie Ticket Booking | ShowTime Brand</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s ease-out;
+        }
+        
+        /* Seat Customization and Responsiveness */
+        .seat {
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            margin: 2px;
+            font-size: 10px;
+            flex-shrink: 0;
+            user-select: none;
+        }
+        
+        .seat:hover:not(.occupied) {
+            transform: scale(1.15) translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        
+        .seat.selected {
+            background-color: #3b82f6 !important; /* Blue-600 */
+            color: white;
+            border: 1px solid #3b82f6;
+        }
+        
+        .seat.occupied {
+            background-color: #ef4444 !important; /* Red-500 */
+            color: white;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* Seat Tiers for visual distinction */
+        .seat-recliner { background-color: #10b981; border: 1px solid #047857; } /* Green-500 */
+        .seat-premium { background-color: #f59e0b; border: 1px solid #d97706; } /* Amber-500 */
+        .seat-standard { background-color: #6b7280; border: 1px solid #4b5563; } /* Gray-500 */
+        
+        .seat-recliner.selected { background-color: #047857 !important; }
+        .seat-premium.selected { background-color: #d97706 !important; }
+        .seat-standard.selected { background-color: #4b5563 !important; }
+
+        /* Screen effect */
+        .screen {
+            height: 20px;
+            border-bottom-left-radius: 50%;
+            border-bottom-right-radius: 50%;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+            transform: perspective(1000px) rotateX(-20deg);
+        }
+
+        /* Responsive Seating Grid */
+        .seating-row {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .seating-row-label {
+            width: 20px;
+            flex-shrink: 0;
+            font-weight: bold;
+            color: #4b5563;
+        }
+        
+        .seating-row-group {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .center-aisle {
+            width: 20px;
+            flex-shrink: 0;
+        }
+
+        /* Gradient & Header */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.85);
+        }
+        
+        .qr-placeholder {
+            width: 150px;
+            height: 150px;
+            background-color: #ffffff;
+            border: 4px solid #764ba2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+
+        /* Mobile specific adjustments */
+        @media (max-width: 768px) {
+            .seating-row {
+                padding: 0 5px;
+            }
+            .seat {
+                width: 25px;
+                height: 25px;
+            }
+        }
+        
+        /* Custom styles for dropdown visibility */
+        .city-select {
+            background-color: rgba(255, 255, 255, 0.9) !important;
+            color: #333 !important;
+            border: 1px solid rgba(255, 255, 255, 0.5) !important;
+        }
+        
+        .city-select option {
+            background-color: #fff !important;
+            color: #333 !important;
+        }
+        
+        /* Date selection styles */
+        .date-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .date-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .date-btn.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #764ba2;
+        }
+        
+        /* Payment form styles */
+        .payment-form {
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .payment-input {
+            transition: all 0.2s ease;
+        }
+        
+        .payment-input:focus {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-input-group {
+            position: relative;
+        }
+        
+        .card-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+        }
+        
+        /* Admin panel styles */
+        .admin-panel {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        }
+        
+        .admin-badge {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .crud-button {
+            transition: all 0.3s ease;
+        }
+        
+        .crud-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+        
+        .movie-card-admin {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .movie-card-admin::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981, #3b82f6);
+            animation: colorWave 3s linear infinite;
+        }
+        
+        @keyframes colorWave {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        /* Image upload styles */
+        .image-upload-container {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            cursor: pointer;
+            width: 100%;
+        }
+        
+        .image-upload-container input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .image-upload-label {
+            display: block;
+            padding: 10px 15px;
+            background: #f3f4f6;
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .image-upload-label:hover {
+            background: #e5e7eb;
+            border-color: #9ca3af;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            margin-top: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tab-container {
+            display: flex;
+            border-bottom: 1px solid #e5e7eb;
+            margin-bottom: 20px;
+        }
+        
+        .tab-button {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.3s ease;
+        }
+        
+        .tab-button.active {
+            color: #7c3aed;
+            border-bottom: 2px solid #7c3aed;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <header class="gradient-bg text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-ticket-alt text-3xl text-yellow-300"></i>
+                <h1 class="text-2xl font-black tracking-wider">ShowTime <span class="font-light">CineMax</span></h1>
+            </div>
+            <div class="hidden md:flex items-center space-x-4">
+                <select id="citySelect" onchange="changeCity(this.value)" class="city-select rounded-lg p-2 focus:ring-purple-500 focus:border-purple-500">
+                </select>
+                <a href="#movies" class="hover:text-purple-200 transition font-bold">Movies</a>
+                <a href="#bookings" class="hover:text-purple-200 transition font-bold">My Bookings</a>
+                <button onclick="toggleAdminMode()" id="adminToggle" class="bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-yellow-600 transition text-sm">
+                    <i class="fas fa-user-shield mr-2"></i>Admin Mode
+                </button>
+                <button onclick="showLoginModal()" class="bg-white text-purple-600 px-4 py-2 rounded-lg font-bold hover:bg-purple-50 transition text-sm shadow-md">
+                    <i class="fas fa-user mr-2"></i>Login/Sign Up
+                </button>
+            </div>
+            <button class="md:hidden" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars text-2xl"></i>
+            </button>
+        </div>
+    </header>
+
+    <div id="mobileMenu" class="hidden bg-white shadow-lg md:hidden z-40 fixed w-full top-16">
+        <div class="px-4 py-4 space-y-3">
+            <select id="citySelectMobile" onchange="changeCity(this.value); toggleMobileMenu()" class="w-full border border-gray-300 rounded-lg p-2 text-gray-700">
+            </select>
+            <a href="#movies" onclick="toggleMobileMenu()" class="block text-gray-700 hover:text-purple-600 font-medium">Movies</a>
+            <a href="#bookings" onclick="toggleMobileMenu()" class="block text-gray-700 hover:text-purple-600 font-medium">My Bookings</a>
+            <button onclick="toggleAdminMode(); toggleMobileMenu()" id="adminToggleMobile" class="w-full bg-yellow-500 text-white px-4 py-2 rounded-lg text-sm font-bold mt-2">
+                <i class="fas fa-user-shield mr-2"></i>Admin Mode
+            </button>
+            <button onclick="showLoginModal(); toggleMobileMenu()" class="w-full bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold mt-2">
+                <i class="fas fa-user mr-2"></i>Login/Sign Up
+            </button>
+        </div>
+    </div>
+
+    <section class="gradient-bg text-white py-16">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-4xl md:text-5xl font-black mb-4 tracking-tight">Your Epic Cinematic Journey Starts in <span id="currentCityDisplay">Chennai</span></h2>
+            <p class="text-xl mb-8 font-light">Book the newest blockbusters across <span class="font-bold">12 Major Cities</span> in India.</p>
+            <div class="mt-10 max-w-2xl mx-auto">
+                <div class="bg-white/10 backdrop-blur-sm rounded-lg p-4 flex shadow-2xl">
+                    <i class="fas fa-search text-white/70 text-xl mr-3 self-center"></i>
+                    <input type="text" placeholder="Search for movies, formats, languages..." class="flex-grow bg-transparent border-none text-white placeholder-white/70 focus:outline-none text-lg">
+                    <button class="bg-white text-purple-600 px-6 py-3 rounded-lg font-bold hover:bg-purple-50 transition shadow-lg">
+                        Search <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="container mx-auto px-4 pt-12">
+        <section id="movies" class="pb-12">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-3xl font-extrabold text-gray-800">Current Blockbusters</h2>
+                <div id="adminControls" class="hidden flex items-center space-x-4">
+                    <button onclick="showAddMovieModal()" class="crud-button bg-green-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-green-700 transition shadow-lg">
+                        <i class="fas fa-plus mr-2"></i>Add Movie
+                    </button>
+                    <button onclick="exportData()" class="crud-button bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 transition shadow-lg">
+                        <i class="fas fa-download mr-2"></i>Export Data
+                    </button>
+                </div>
+            </div>
+            <div id="moviesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            </div>
+        </section>
+
+        <hr class="my-10 border-gray-300">
+
+        <section id="bookings" class="py-12 bg-gray-100 rounded-xl shadow-inner">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-8 px-4">My Bookings History</h2>
+            <div id="bookingsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-4">
+            </div>
+        </section>
+    </main>
+    
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-sm font-light">© 2024 ShowTime CineMax. All rights reserved. | Built for Speed & Comfort.</p>
+        </div>
+    </footer>
+
+    <div id="bookingModal" class="fixed inset-0 modal-backdrop hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-6xl w-full max-h-[95vh] overflow-y-auto transform scale-100 opacity-100">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6 border-b pb-3">
+                    <h3 id="modalTitle" class="text-2xl font-black text-gray-800">Booking: <span id="modalMovieTitle" class="text-purple-600"></span></h3>
+                    <button onclick="closeBookingModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                
+                <div class="flex justify-between items-center text-sm mb-6 max-w-4xl mx-auto">
+                    <div class="flex flex-col items-center">
+                        <div id="step1-icon" class="w-8 h-8 rounded-full flex items-center justify-center bg-purple-600 text-white font-black text-lg">1</div>
+                        <span class="text-purple-600 mt-1 font-bold text-center">Showtime</span>
+                    </div>
+                    <div class="flex-1 border-t-2 border-gray-300 mx-2"></div>
+                    <div class="flex flex-col items-center">
+                        <div id="step2-icon" class="w-8 h-8 rounded-full flex items-center justify-center bg-gray-300 text-gray-600 font-bold text-lg">2</div>
+                        <span class="text-gray-600 mt-1 text-center">Seats</span>
+                    </div>
+                    <div class="flex-1 border-t-2 border-gray-300 mx-2"></div>
+                    <div class="flex flex-col items-center">
+                        <div id="step3-icon" class="w-8 h-8 rounded-full flex items-center justify-center bg-gray-300 text-gray-600 font-bold text-lg">3</div>
+                        <span class="text-gray-600 mt-1 text-center">F&B & Terms</span>
+                    </div>
+                    <div class="flex-1 border-t-2 border-gray-300 mx-2"></div>
+                    <div class="flex flex-col items-center">
+                        <div id="step4-icon" class="w-8 h-8 rounded-full flex items-center justify-center bg-gray-300 text-gray-600 font-bold text-lg">4</div>
+                        <span class="text-gray-600 mt-1 text-center">Payment</span>
+                    </div>
+                </div>
+
+                <div id="bookingContent">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="loginModal" class="fixed inset-0 modal-backdrop hidden z-50 flex items-center justify-center p-4"></div>
+    <div id="addMovieModal" class="fixed inset-0 modal-backdrop hidden z-50 flex items-center justify-center p-4"></div>
+    <div id="editMovieModal" class="fixed inset-0 modal-backdrop hidden z-50 flex items-center justify-center p-4"></div>
+    <div id="confirmationModal" class="fixed inset-0 modal-backdrop hidden z-50 flex items-center justify-center p-4"></div>
+    <div id="adminLoginModal" class="fixed inset-0 modal-backdrop hidden z-50 flex items-center justify-center p-4"></div>
+
+<script>
+    // --- GLOBAL DATA STRUCTURES (MAXIMUM SCALE) ---
+    
+    let data = {
+        cities: [
+            { id: 1, name: "Chennai", theatres: ["CineMax Velachery", "PVR VR Mall", "INOX Phoenix", "AGS OMR"] },
+            { id: 2, name: "Mumbai", theatres: ["PVR ICON Andheri", "INOX Gateway", "Cinepolis R Mall", "Miraj Cinemas"] },
+            { id: 3, name: "Delhi NCR", theatres: ["PVR Select City", "CineMax Metro", "Wave Cinemas", "M2K Cinemas"] },
+            { id: 4, name: "Bengaluru", theatres: ["PVR Forum", "INOX Garuda Mall", "Cinepolis Lido", "Urja Cinemas"] },
+            { id: 5, name: "Hyderabad", theatres: ["AMB Cinemas", "Prasads IMAX", "PVR RK", "Asian Cinemas"] },
+            { id: 6, name: "Kolkata", theatres: ["INOX Quest", "PVR Diamond", "Cinepolis City", "Aashirwad Talkies"] },
+            { id: 7, name: "Pune", theatres: ["PVR Pavillion", "Cinepolis Amanora", "INOX Bund", "Jaws Multiplex"] },
+            { id: 8, name: "Ahmedabad", theatres: ["CineMax Alpha", "PVR Acropolis", "INOX CG", "City Gold"] },
+            { id: 9, name: "Jaipur", theatres: ["CineMax World", "INOX Elements", "PVR Pink", "Cinepolis Triton"] },
+            { id: 10, name: "Lucknow", theatres: ["PVR Phoenix", "Cinepolis Gomti", "INOX Riverside", "Fun Cinemas"] },
+            { id: 11, name: "Kochi", theatres: ["PVR Lulu", "Cinepolis Forum", "Aries Plex", "EVO Cinemas"] },
+            { id: 12, name: "Chandigarh", theatres: ["PVR Elante", "Cinepolis Jagat", "INOX North", "Piccadily"] }
+        ],
+        movies: [
+            { 
+                id: 1, 
+                title: "Avengers: Infinity War", 
+                genre: "Action, Sci-Fi, Adventure", 
+                rating: 8.4, 
+                duration: 149, 
+                poster: "aveng.jpg", 
+                price: 250, 
+                language: ["English", "Hindi", "Tamil", "Telugu"], 
+                director: "Russo Brothers", 
+                cast: [
+                    {name: "Robert Downey Jr.", img: "https://i.imgur.com/5v2VjJF.jpg"}, 
+                    {name: "Chris Evans", img: "https://i.imgur.com/3k5FjXk.jpg"}, 
+                    {name: "Scarlett Johansson", img: "https://i.imgur.com/4k6J7mP.jpg"}
+                ], 
+                crew: ["Alan Silvestri (Music)", "Trent Opaloch (DOP)"] 
+            },
+            { 
+                id: 2, 
+                title: "Avengers: Endgame", 
+                genre: "Action, Sci-Fi, Drama", 
+                rating: 8.4, 
+                duration: 181, 
+                poster: "avendgame.jpg", 
+                price: 280, 
+                language: ["English", "Hindi", "Tamil", "Telugu"], 
+                director: "Russo Brothers", 
+                cast: [
+                    {name: "Robert Downey Jr.", img : "https://i.imgur.com/5v2VjJF.jpg"}, 
+                    {name: "Chris Hemsworth", img: "https://i.imgur.com/8k3J7mP.jpg"}, 
+                    {name: "Mark Ruffalo", img: "https://i.imgur.com/2k6J7mP.jpg"}
+                ], 
+                crew: ["Alan Silvestri (Music)", "Trent Opaloch (DOP)"] 
+            },
+            { 
+                id: 3, 
+                title: "Thor: Ragnarok", 
+                genre: "Action, Adventure, Comedy", 
+                rating: 7.9, 
+                duration: 130, 
+                poster: "ragnarok.jpg", 
+                price: 220, 
+                language: ["English", "Hindi", "Tamil", "Telugu"], 
+                director: "Taika Waititi", 
+                cast: [
+                    {name: "Chris Hemsworth", img: "https://i.imgur.com/8k3J7mP.jpg"}, 
+                    {name: "Tom Hiddleston", img: "https://i.imgur.com/1k6J7mP.jpg"}, 
+                    {name: "Cate Blanchett", img: "https://i.imgur.com/3k6J7mP.jpg"}
+                ], 
+                crew: ["Mark Mothersbaugh (Music)", "Javier Aguirresarobe (DOP)"] 
+            },
+            { 
+                id: 4, 
+                title: "Leo", 
+                genre: "Action, Thriller", 
+                rating: 7.2, 
+                duration: 164, 
+                poster: "leo.jpg", 
+                price: 200, 
+                language: ["Tamil", "Telugu", "Hindi", "Kannada"], 
+                director: "Lokesh Kanagaraj", 
+                cast: [
+                    {name: "Vijay", img: "https://i.imgur.com/6k3J7mP.jpg"}, 
+                    {name: "Trisha Krishnan", img: "https://i.imgur.com/7k3J7mP.jpg"}, 
+                    {name: "Sanjay Dutt", img: "https://i.imgur.com/8k3J7mP.jpg"}
+                ], 
+                crew: ["Anirudh Ravichander (Music)", "Manoj Paramahamsa (DOP)"] 
+            },
+            { 
+                id: 5, 
+                title: "Titanic", 
+                genre: "Romance, Drama", 
+                rating: 7.9, 
+                duration: 194, 
+                poster: "titanic.jpg", 
+                price: 180, 
+                language: ["English", "Hindi"], 
+                director: "James Cameron", 
+                cast: [
+                    {name: "Leonardo DiCaprio", img: "https://i.imgur.com/9k3J7mP.jpg"}, 
+                    {name: "Kate Winslet", img: "https://i.imgur.com/2k6J7mP.jpg"}
+                ], 
+                crew: ["James Horner (Music)", "Russell Carpenter (DOP)"] 
+            },
+            { 
+                id: 6, 
+                title: "Coolie", 
+                genre: "Action, Drama", 
+                rating: 7.5, 
+                duration: 165, 
+                poster: "coolie.jpg", 
+                price: 190, 
+                language: ["Hindi", "Tamil", "Telugu"], 
+                director: "Lokesh Kanagaraj", 
+                cast: [
+                    {name: "Rajinikanth", img: "https://i.imgur.com/3k3J7mP.jpg"}, 
+                    {name: "Nagarjuna", img: "https://i.imgur.com/4k3J7mP.jpg"}, 
+                    {name: "Shiva Rajkumar", img: "https://i.imgur.com/5k3J7mP.jpg"}
+                ], 
+                crew: ["Anirudh Ravichander (Music)", "Manoj Paramahamsa (DOP)"] 
+            },
+            { 
+                id: 7, 
+                title: "Retro", 
+                genre: "Drama, Comedy", 
+                rating: 6.8, 
+                duration: 145, 
+                poster: "retro.jpg", 
+                price: 170, 
+                language: ["Tamil", "Telugu"], 
+                director: "Karthik Subbaraj", 
+                cast: [
+                    {name: "Suriya", img: "https://i.imgur.com/7k3J7mP.jpg"}, 
+                    {name: "Pooja Hegde", img: "https://i.imgur.com/8k3J7mP.jpg"}
+                ], 
+                crew: ["Santhosh Narayanan (Music)", "Shreyaas Krishna (DOP)"] 
+            },
+            { 
+                id: 8, 
+                title: "Bahubali: The Epic", 
+                genre: "Action, Drama, Adventure", 
+                rating: 8.2, 
+                duration: 167, 
+                poster: "bahubali.jpg", 
+                price: 210, 
+                language: ["Tamil", "Telugu", "Hindi", "Malayalam"], 
+                director: "S.S. Rajamouli", 
+                cast: [
+                    {name: "Prabhas", img: "https://i.imgur.com/9k3J7mP.jpg"}, 
+                    {name: "Rana Daggubati", img: "https://i.imgur.com/1k3J7mP.jpg"}, 
+                    {name: "Anushka Shetty", img: "https://i.imgur.com/3k3J7mP.jpg"}
+                ], 
+                crew: ["M.M. Keeravani (Music)", "K.K. Senthil Kumar (DOP)"] 
+            },
+            { 
+                id: 9, 
+                title: "Dangal", 
+                genre: "Biography, Drama, Sport", 
+                rating: 8.4, 
+                duration: 161, 
+                poster: "dangal.jpg", 
+                price: 180, 
+                language: ["Hindi", "Tamil", "Telugu"], 
+                director: "Nitesh Tiwari", 
+                cast: [
+                    {name: "Aamir Khan", img: "https://i.imgur.com/5k3J7mP.jpg"}, 
+                    {name: "Fatima Sana Shaikh", img: "https://i.imgur.com/6k3J7mP.jpg"}, 
+                    {name: "Zaira Wasim", img: "https://i.imgur.com/7k3J7mP.jpg"}
+                ], 
+                crew: ["Pritam (Music)", "Aseem Mishra (DOP)"] 
+            },
+            { 
+                id: 10, 
+                title: "Kanguva", 
+                genre: "Action, Drama", 
+                rating: 7.1, 
+                duration: 156, 
+                poster: "kanguva.jpg", 
+                price: 200, 
+                language: ["Tamil", "Telugu", "Hindi"], 
+                director: "Siva", 
+                cast: [
+                    {name: "Suriya", img: "https://i.imgur.com/9k3J7mP.jpg"}, 
+                    {name: "Disha Patani", img: "https://i.imgur.com/2k3J7mP.jpg"}, 
+                    {name: "Bobby Deol", img: "https://i.imgur.com/3k3J7mP.jpg"}
+                ], 
+                crew: ["Devi Sri Prasad (Music)", "Vetri Palanisamy (DOP)"] 
+            },
+            { 
+                id: 11, 
+                title: "Jailer", 
+                genre: "Action, Thriller", 
+                rating: 7.6, 
+                duration: 169, 
+                poster: "jailer.jpg", 
+                price: 190, 
+                language: ["Tamil", "Telugu", "Hindi", "Kannada"], 
+                director: "Nelson Dilipkumar", 
+                cast: [
+                    {name: "Rajinikanth", img: "https://i.imgur.com/4k3J7mP.jpg"}, 
+                    {name: "Vijay Sethupathi", img: "https://i.imgur.com/5k3J7mP.jpg"}, 
+                    {name: "Ramya Krishnan", img: "https://i.imgur.com/6k3J7mP.jpg"}
+                ], 
+                crew: ["Anirudh Ravichander (Music)", "Vijay Kartik Kannan (DOP)"] 
+            },
+            { 
+                id: 12, 
+                title: "GOAT", 
+                genre: "Action, Thriller", 
+                rating: 7.3, 
+                duration: 162, 
+                poster: "goat.jpg", 
+                price: 200, 
+                language: ["Tamil", "Telugu", "Hindi"], 
+                director: "Venkat Prabhu", 
+                cast: [
+                    {name: "Thalapathy Vijay", img: "https://i.imgur.com/8k3J7mP.jpg"}, 
+                    {name: "Trisha Krishnan", img: "https://i.imgur.com/9k3J7mP.jpg"}, 
+                    {name: "Prabhu Deva", img: "https://i.imgur.com/2k3J7mP.jpg"}
+                ], 
+                crew: ["Yuvan Shankar Raja (Music)", "Siddhartha Nuni (DOP)"] 
+            }
+        ],
+        foodItems: [
+            { id: 'popcorn', name: "Jumbo Popcorn", price: 299, desc: "Salty and buttery delight", img: "https://i.imgur.com/3k3J7mP.jpg" },
+            { id: 'coke', name: "Large Soft Drink", price: 149, desc: "Classic cola refreshment", img: "https://i.imgur.com/4k3J7mP.jpg" },
+            { id: 'combo', name: "Meal Combo Max", price: 599, desc: "Popcorn, Drink, Nachos & Hot Dog", img: "https://i.imgur.com/5k3J7mP.jpg" },
+            { id: 'nachos', name: "Loaded Nachos", price: 349, desc: "Crispy with cheese and salsa", img: "https://i.imgur.com/6k3J7mP.jpg" },
+        ],
+        // All possible formats and a selection of formats for each movie
+        allFormats: ["2D", "3D", "IMAX 2D", "IMAX 3D", "4DX 3D", "ScreenX"],
+        // Bookings are now simple objects, generation is handled in JS
+        bookings: JSON.parse(localStorage.getItem('cinemaxBookings')) || []
+    };
+
+    let currentCity = data.cities[0].name;
+    let selected = {
+        movie: null,
+        showtime: null, 
+        seats: [],
+        food: [],
+        contact: { email: '', mobile: '' },
+        total: 0,
+        selectedDate: null
+    };
+    let isAdminMode = false;
+
+    // --- Seat Configuration ---
+    const SEAT_ROWS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+    const SEATS_PER_ROW_SIDE = 6; // 6 seats on each side of the central aisle = 12 seats total
+    const SEAT_TIERS = {
+        'A': { type: 'Recliner', surcharge: 180, priceClass: 'seat-recliner' },
+        'B': { type: 'Recliner', surcharge: 180, priceClass: 'seat-recliner' },
+        'C': { type: 'Premium', surcharge: 100, priceClass: 'seat-premium' },
+        'D': { type: 'Premium', surcharge: 100, priceClass: 'seat-premium' },
+        'E': { type: 'Premium', surcharge: 100, priceClass: 'seat-premium' },
+        'F': { type: 'Standard', surcharge: 0, priceClass: 'seat-standard' },
+        'G': { type: 'Standard', surcharge: 0, priceClass: 'seat-standard' },
+        'H': { type: 'Standard', surcharge: 0, priceClass: 'seat-standard' },
+        'I': { type: 'Standard', surcharge: 0, priceClass: 'seat-standard' },
+        'J': { type: 'Standard', surcharge: 0, priceClass: 'seat-standard' },
+    };
+    
+    // --- SHOWTIME DATA GENERATION (Simulates fetching from a massive DB) ---
+    function generateShowtimeID(movie, theatre, date, time, format) {
+        return `${movie.id}-${theatre.replace(/\s/g, '')}-${date}-${time.replace(':', '')}-${format.replace(/\s/g, '')}`.toLowerCase();
+    }
+    
+    function generateShowtimesForMovie(movie, city, theatre) {
+        const times = ["10:00 AM", "01:30 PM", "05:00 PM", "08:30 PM", "11:59 PM"];
+        let showtimes = [];
+
+        // Generate dates from October 30th for 7 days
+        const dates = [];
+        const startDate = new Date(2024, 9, 30); // October 30, 2024 (month is 0-indexed)
+        for (let i = 0; i < 7; i++) {
+            const date = new Date(startDate);
+            date.setDate(startDate.getDate() + i);
+            dates.push(date.toISOString().split('T')[0]);
+        }
+
+        // Determine formats based on theatre name (simulated complex formats for PVR/IMAX)
+        let availableFormats = movie.language.includes('English') && theatre.includes('IMAX') ? ["IMAX 3D", "IMAX 2D"] : movie.language.includes('Tamil') ? ["2D", "3D", "4DX 3D"] : ["2D", "3D"];
+        availableFormats = [...new Set(availableFormats.filter(f => data.allFormats?.includes(f) || true).slice(0, 3))]; // Cap at 3 for simplicity
+
+        dates.forEach(date => {
+            times.forEach(time => {
+                const format = availableFormats[Math.floor(Math.random() * availableFormats.length)];
+                const uniqueId = generateShowtimeID(movie, theatre, date, time, format);
+                
+                // Randomly assign a few occupied seats
+                const occupiedSeats = [];
+                for (let i = 0; i < 10; i++) {
+                    const row = SEAT_ROWS[Math.floor(Math.random() * SEAT_ROWS.length)];
+                    const col = Math.floor(Math.random() * (SEATS_PER_ROW_SIDE * 2)) + 1;
+                    occupiedSeats.push(`${row}${col}`);
+                }
+
+                showtimes.push({
+                    id: uniqueId,
+                    city: city.name,
+                    theatre: theatre,
+                    movieId: movie.id,
+                    date: date,
+                    time: time,
+                    format: format,
+                    language: movie.language[Math.floor(Math.random() * movie.language.length)], // Random language for variety
+                    basePrice: movie.price + Math.floor(Math.random() * 50),
+                    occupiedSeats: [...new Set(occupiedSeats)],
+                });
+            });
+        });
+
+        return showtimes;
+    }
+    
+    // Generates a massive array of ALL possible showtimes across ALL cities/theatres/movies for 7 days
+    const ALL_SHOWTIMES = data.cities.flatMap(city => 
+        city.theatres.flatMap(theatre => 
+            data.movies.flatMap(movie => generateShowtimesForMovie(movie, city, theatre))
+        )
+    );
+
+    // --- Initialization & Utilities ---
+
+    document.addEventListener('DOMContentLoaded', () => {
+        populateCityDropdowns();
+        loadMovies();
+        loadBookings();
+    });
+
+    function updateLocalStorage() {
+        localStorage.setItem('cinemaxBookings', JSON.stringify(data.bookings));
+    }
+
+    function calculateTotal() {
+        let total = 0;
+        selected.seats.forEach(seat => {
+            total += seat.finalPrice;
+        });
+
+        selected.food.forEach(item => {
+            total += item.price * item.quantity;
+        });
+
+        selected.total = total;
+        return total;
+    }
+
+    // --- Data Loading Functions ---
+
+    function populateCityDropdowns() {
+        const cityOptions = data.cities.map(city => `<option value="${city.name}" ${city.name === currentCity ? 'selected' : ''}>${city.name}</option>`).join('');
+        document.getElementById('citySelect').innerHTML = cityOptions;
+        document.getElementById('citySelectMobile').innerHTML = cityOptions;
+        document.getElementById('currentCityDisplay').textContent = currentCity;
+    }
+
+    function changeCity(cityName) {
+        currentCity = cityName;
+        document.getElementById('currentCityDisplay').textContent = cityName;
+        document.getElementById('citySelect').value = cityName;
+        document.getElementById('citySelectMobile').value = cityName;
+        loadMovies(); 
+    }
+
+    function loadMovies() {
+        const moviesGrid = document.getElementById('moviesGrid');
+        moviesGrid.innerHTML = data.movies.map(movie => `
+            <div class="movie-card ${isAdminMode ? 'movie-card-admin' : ''} bg-white rounded-xl shadow-lg overflow-hidden relative border-t-4 border-purple-600 hover:shadow-xl hover:scale-[1.01] cursor-pointer" onclick="openBookingModal(${movie.id})">
+                ${isAdminMode ? `
+                <div class="absolute top-2 right-2 z-10 flex space-x-2">
+                    <button onclick="event.stopPropagation(); showEditMovieModal(${movie.id})" class="crud-button bg-blue-600 text-white p-2 rounded-lg hover:bg-blue-700 transition shadow-lg">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button onclick="event.stopPropagation(); deleteMovie(${movie.id})" class="crud-button bg-red-600 text-white p-2 rounded-lg hover:bg-red-700 transition shadow-lg">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                ` : ''}
+                <img src="${movie.poster}" alt="${movie.title}" class="w-full h-80 object-cover">
+                <div class="p-4">
+                    <h3 class="text-xl font-extrabold text-gray-800 mb-1">${movie.title}</h3>
+                    <p class="text-purple-600 text-sm font-medium mb-3">${movie.genre} | ${movie.duration} min</p>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center text-sm font-semibold">
+                            <i class="fas fa-star text-yellow-500 mr-1"></i>
+                            <span>${movie.rating} / 10</span>
+                        </div>
+                        <span class="text-xs font-bold bg-purple-100 text-purple-700 px-2 py-1 rounded-full">${movie.language[0]}</span>
+                    </div>
+                </div>
+                <div class="bg-purple-50 text-purple-700 text-center py-3 font-bold hover:bg-purple-100 uppercase tracking-wider shadow-inner">
+                    BOOK NOW
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function loadBookings() {
+        const bookingsList = document.getElementById('bookingsList');
+        const sortedBookings = [...data.bookings].reverse();
+
+        if (sortedBookings.length === 0) {
+            bookingsList.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500"><i class="fas fa-ticket-alt text-4xl mb-3"></i><p>No confirmed bookings yet. Book a movie now!</p><a href="#movies" class="text-purple-600 font-bold mt-2 inline-block">Start Booking <i class="fas fa-arrow-right ml-1"></i></a></div>`;
+            return;
+        }
+        
+        bookingsList.innerHTML = sortedBookings.map(booking => {
+            const movie = data.movies.find(m => m.id === booking.movieId) || { poster: "https://i.imgur.com/default.jpg" };
+            return `
+                <div class="bg-white rounded-xl shadow-lg flex flex-col md:flex-row relative border border-gray-200">
+                    <img src="${movie.poster}" alt="${booking.movieTitle}" class="w-full md:w-1/3 h-48 md:h-auto object-cover rounded-t-xl md:rounded-l-xl md:rounded-t-none">
+                    <div class="p-4 flex-grow">
+                        <h4 class="text-xl font-bold text-gray-800 mb-2">${booking.movieTitle}</h4>
+                        <p class="text-sm text-gray-600 mb-1"><i class="fas fa-map-marker-alt mr-2 text-purple-500"></i>${booking.theatre}, ${booking.city}</p>
+                        <p class="text-sm text-gray-600 mb-1"><i class="fas fa-calendar-alt mr-2 text-purple-500"></i>${booking.date} @ ${booking.time} (${booking.format})</p>
+                        <p class="text-sm text-gray-600 mb-3"><i class="fas fa-chair mr-2 text-purple-500"></i>Seats: ${booking.seats.join(', ')}</p>
+                        <div class="flex justify-between items-center pt-2 border-t mt-auto">
+                            <span class="text-xl font-extrabold text-purple-600">₹${booking.total}</span>
+                            <button onclick="showConfirmationModal(${booking.id})" class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-purple-700 transition">
+                                View Ticket
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // --- Core Booking Functions (Steps) ---
+
+    function openBookingModal(movieId) {
+        selected.movie = data.movies.find(m => m.id === movieId);
+        selected.showtime = null;
+        selected.seats = [];
+        selected.food = [];
+        selected.contact = { email: '', mobile: '' };
+        selected.total = 0;
+        selected.selectedDate = null;
+        
+        document.getElementById('modalMovieTitle').textContent = selected.movie.title;
+        document.getElementById('bookingModal').classList.remove('hidden');
+        
+        renderStep(1);
+    }
+
+    function closeBookingModal() {
+        document.getElementById('bookingModal').classList.add('hidden');
+        selected.movie = null;
+        selected.showtime = null;
+        selected.selectedDate = null;
+    }
+
+    function updateStepIndicator(currentStep) {
+        for (let i = 1; i <= 4; i++) {
+            const icon = document.getElementById(`step${i}-icon`);
+            const text = document.querySelector(`#step${i}-icon + span`);
+
+            icon.classList.remove('bg-purple-600', 'bg-green-500', 'text-white', 'font-black');
+            icon.classList.add('bg-gray-300', 'text-gray-600', 'font-bold');
+            text.classList.remove('text-purple-600');
+
+            if (i < currentStep) {
+                icon.classList.add('bg-green-500', 'text-white');
+                icon.innerHTML = '<i class="fas fa-check text-xs"></i>';
+            } else if (i === currentStep) {
+                icon.classList.add('bg-purple-600', 'text-white', 'font-black');
+                icon.textContent = i;
+                text.classList.add('text-purple-600');
+            } else {
+                icon.textContent = i;
+            }
+        }
+    }
+
+    function renderStep(step, errorMessage = '') {
+        updateStepIndicator(step);
+        const content = document.getElementById('bookingContent');
+        const errorHtml = errorMessage;
+
+        switch (step) {
+            case 1:
+                renderStep1_Showtime(content, errorHtml);
+                break;
+            case 2:
+                if (!selected.showtime) return renderStep1_Showtime(content, '<p class="text-red-500 mb-4 font-bold text-center"><i class="fas fa-exclamation-circle mr-2"></i>Please select a showtime before selecting seats.</p>');
+                renderStep2_Seats(content, errorHtml);
+                break;
+            case 3:
+                if (selected.seats.length === 0) return renderStep2_Seats(content, '<p class="text-red-500 mb-4 font-bold text-center"><i class="fas fa-exclamation-circle mr-2"></i>You must select seats to proceed.</p>');
+                renderStep3_Food(content, errorHtml);
+                break;
+            case 4:
+                renderStep4_ContactPayment(content, errorHtml);
+                break;
+            default:
+                closeBookingModal();
+        }
+    }
+
+    // --- Step 1: Showtime Selection and Movie Details ---
+    function renderStep1_Showtime(content, errorHtml) {
+        const movie = selected.movie;
+        
+        // Get unique dates for this movie in current city
+        const availableDates = [...new Set(ALL_SHOWTIMES
+            .filter(st => st.movieId === movie.id && st.city === currentCity)
+            .map(st => st.date)
+        )].sort();
+        
+        // Default to first date if none selected
+        if (!selected.selectedDate && availableDates.length > 0) {
+            selected.selectedDate = availableDates[0];
+        }
+        
+        const availableShowtimes = ALL_SHOWTIMES.filter(st => 
+            st.movieId === movie.id && 
+            st.city === currentCity && 
+            st.date === selected.selectedDate
+        );
+
+        let theatreGroupHTML = '';
+        const groupedShowtimes = availableShowtimes.reduce((acc, st) => {
+            acc[st.theatre] = acc[st.theatre] || [];
+            acc[st.theatre].push(st);
+            return acc;
+        }, {});
+
+        for (const theatre in groupedShowtimes) {
+            theatreGroupHTML += `
+                <div class="border rounded-xl p-4 mb-4 bg-white shadow-lg">
+                    <h4 class="text-xl font-bold text-gray-800 mb-3"><i class="fas fa-video text-purple-600 mr-2"></i>${theatre}</h4>
+                    <div class="flex flex-wrap gap-2">
+                        ${groupedShowtimes[theatre].map(st => `
+                            <button onclick="selectShowtime('${st.id}', '${st.theatre}', '${st.time}', '${st.format}', '${st.language}')"
+                                    class="time-btn px-4 py-2 text-sm rounded-lg border transition 
+                                    ${selected.showtime?.id === st.id ? 'bg-purple-600 text-white font-bold shadow-md' : 'bg-gray-100 text-purple-600 hover:bg-purple-50 border-purple-300'}">
+                                ${st.time} (${st.format})
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Generate date buttons
+        const dateButtonsHTML = availableDates.map((dateStr, index) => {
+            const date = new Date(dateStr);
+            const today = new Date(2024, 9, 30); // October 30, 2024
+            const tomorrow = new Date(today);
+            tomorrow.setDate(today.getDate() + 1);
+            
+            let dayName = '';
+            if (dateStr === today.toISOString().split('T')[0]) {
+                dayName = 'Today';
+            } else if (dateStr === tomorrow.toISOString().split('T')[0]) {
+                dayName = 'Tomorrow';
+            } else {
+                dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+            }
+            
+            const isSelected = dateStr === selected.selectedDate;
+            
+            return `
+                <button onclick="selectDate('${dateStr}')" 
+                        class="date-btn flex-shrink-0 px-4 py-3 rounded-lg text-sm font-bold border transition ${isSelected ? 'selected' : 'border-gray-300 text-gray-700 hover:bg-gray-100'}">
+                    ${dayName}
+                    <br>
+                    <span class="font-normal">${date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}</span>
+                </button>
+            `;
+        }).join('');
+
+        content.innerHTML = `
+            <div class="flex flex-col lg:flex-row gap-8 mb-6">
+                <div class="lg:w-1/3">
+                    <img src="${movie.poster}" alt="${movie.title}" class="w-full h-auto object-cover rounded-lg shadow-xl mb-4">
+                    <h4 class="text-xl font-extrabold text-gray-800 border-b pb-2">Cast & Crew</h4>
+                    <div class="text-sm text-gray-700 mt-3 space-y-3">
+                        <div class="flex space-x-2 flex-wrap">
+                            ${movie.cast.map(c => `<div class="text-center w-16"><img src="${c.img}" class="rounded-full w-12 h-12 object-cover mx-auto mb-1 border-2 border-purple-400"><p class="text-xs font-semibold">${c.name}</p></div>`).join('')}
+                        </div>
+                        <p class="font-bold border-t pt-3"><i class="fas fa-film text-purple-600 mr-2"></i>Director: <span class="font-normal">${movie.director}</span></p>
+                        <p class="font-bold"><i class="fas fa-music text-purple-600 mr-2"></i>Crew: <span class="font-normal">${movie.crew.join(', ')}</span></p>
+                        <p class="font-bold"><i class="fas fa-globe text-purple-600 mr-2"></i>Language: <span class="font-normal">${movie.language.join(', ')}</span></p>
+                        <p class="font-bold"><i class="fas fa-tags text-purple-600 mr-2"></i>Formats: <span class="font-normal">${data.allFormats.join(' | ')}</span></p>
+                    </div>
+                </div>
+                <div class="lg:w-2/3">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4">Select Date:</h4>
+                    <div class="flex space-x-3 mb-6 overflow-x-auto pb-2">
+                        ${dateButtonsHTML}
+                    </div>
+                    
+                    <h4 class="text-xl font-bold text-gray-800 mb-4">Theatres & Showtimes in ${currentCity}:</h4>
+                    ${errorHtml}
+                    
+                    <div class="max-h-[50vh] overflow-y-auto pr-2">
+                        ${theatreGroupHTML || `<p class="text-gray-500 p-4 bg-white border rounded-lg"><i class="fas fa-sad-cry mr-2"></i>No showtimes found for this movie on ${new Date(selected.selectedDate).toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} in ${currentCity}.</p>`}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t pt-4 flex justify-end">
+                <button onclick="renderStep(2)" id="continueBtn1"
+                        class="bg-purple-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-purple-700 transition ${!selected.showtime ? 'opacity-50 cursor-not-allowed' : ''}"
+                        ${!selected.showtime ? 'disabled' : ''}>
+                    Select Seats <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        `;
+
+        if (!selected.showtime && availableShowtimes.length > 0) {
+            const firstST = availableShowtimes[0];
+            selectShowtime(firstST.id, firstST.theatre, firstST.time, firstST.format, firstST.language);
+        }
+    }
+
+    function selectDate(dateStr) {
+        selected.selectedDate = dateStr;
+        selected.showtime = null;
+        selected.seats = [];
+        selected.food = [];
+        
+        // Update date button styles
+        document.querySelectorAll('.date-btn').forEach(btn => {
+            btn.classList.remove('selected');
+            if (btn.onclick.toString().includes(`'${dateStr}'`)) {
+                btn.classList.add('selected');
+            }
+        });
+        
+        renderStep(1);
+    }
+
+    function selectShowtime(showtimeId, theatre, time, format, language) {
+        selected.showtime = ALL_SHOWTIMES.find(st => st.id === showtimeId);
+        
+        document.querySelectorAll('.time-btn').forEach(btn => {
+            btn.classList.remove('bg-purple-600', 'text-white', 'font-bold', 'shadow-md');
+            btn.classList.add('bg-gray-100', 'text-purple-600');
+        });
+        
+        document.querySelectorAll('.time-btn').forEach(btn => {
+            if (btn.onclick.toString().includes(`'${showtimeId}'`)) {
+                btn.classList.add('bg-purple-600', 'text-white', 'font-bold', 'shadow-md');
+                btn.classList.remove('bg-gray-100', 'text-purple-600');
+            }
+        });
+
+        const continueBtn = document.getElementById('continueBtn1');
+        continueBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        continueBtn.disabled = false;
+        
+        selected.seats = [];
+        selected.food = [];
+        calculateTotal();
+    }
+
+
+    // --- Step 2: Seat Selection ---
+    function renderStep2_Seats(content, errorHtml) {
+        const movieShowtime = selected.showtime;
+        
+        content.innerHTML = `
+            <div class="max-w-5xl mx-auto p-2">
+                <div class="flex flex-wrap justify-between items-center mb-6 border-b pb-4">
+                    <div class="text-sm">
+                        <p class="font-black text-gray-800">${movieShowtime.theatre} | ${movieShowtime.time}</p>
+                        <p class="text-purple-600 font-bold">${movieShowtime.format} | ${movieShowtime.language}</p>
+                        <p class="text-gray-600">${new Date(movieShowtime.date).toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-gray-800">Base Price: ₹${movieShowtime.basePrice}</p>
+                        <p class="text-sm text-gray-600">Total Seats: ${selected.seats.length}</p>
+                    </div>
+                </div>
+
+                ${errorHtml}
+
+                <div class="screen bg-gray-600 w-full mb-10 mt-4 p-2 text-center text-white font-black text-lg">AUDITORIUM SCREEN</div>
+
+                <div id="seatingGridContainer" class="flex flex-col items-center">
+                    <div class="overflow-x-auto pb-4">
+                        <div class="flex flex-col space-y-1">
+                            ${generateSeatingGrid(movieShowtime.basePrice)}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm mt-10 p-4 border border-gray-300 rounded-xl bg-white shadow-inner">
+                    <div class="flex items-center"><div class="w-4 h-4 rounded mr-2 bg-gray-300"></div><span>Available</span></div>
+                    <div class="flex items-center"><div class="w-4 h-4 rounded mr-2 bg-blue-500"></div><span>Selected</span></div>
+                    <div class="flex items-center"><div class="w-4 h-4 rounded mr-2 bg-red-500"></div><span>Occupied</span></div>
+                    ${Object.entries(SEAT_TIERS).map(([rowLetter, tier]) => {
+                        if (rowLetter === 'A' || rowLetter === 'C' || rowLetter === 'F') {
+                            const price = movieShowtime.basePrice + tier.surcharge;
+                            return `<div class="flex items-center"><div class="w-4 h-4 rounded mr-2 ${tier.priceClass.replace('seat-', 'bg-')}"></div><span>${tier.type} (₹${price})</span></div>`;
+                        }
+                        return '';
+                    }).join('')}
+                </div>
+            </div>
+
+            <div class="sticky bottom-0 bg-white p-4 border-t shadow-2xl flex justify-between items-center mt-6">
+                <div>
+                    <span class="text-lg font-bold text-gray-700">Seats: <span id="selectedSeatsList">${selected.seats.map(s => s.id).join(', ') || 'None'}</span></span>
+                    <p class="text-xs text-gray-500"><span id="ticketCount">${selected.seats.length}</span> Tickets Selected</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-3xl font-black text-purple-600">Total: ₹<span id="seatTotalDisplay">${calculateTotal()}</span></span>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="renderStep(1)" class="bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-300 transition"><i class="fas fa-arrow-left mr-2"></i>Back</button>
+                    <button onclick="renderStep(3)" id="continueBtn2" 
+                            class="bg-purple-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-purple-700 transition ${selected.seats.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}"
+                            ${selected.seats.length === 0 ? 'disabled' : ''}>
+                        Terms & Food <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function generateSeatingGrid(basePrice) {
+        let html = '';
+
+        SEAT_ROWS.forEach(row => {
+            html += `<div class="seating-row w-full mb-1">`;
+            
+            // Row Label
+            html += `<div class="seating-row-label text-center">${row}</div>`;
+
+            const tier = SEAT_TIERS[row];
+            const isReclinerRow = tier.type === 'Recliner';
+            const seatWidthClass = isReclinerRow ? 'w-10 h-10' : 'w-8 h-8'; 
+            
+            // Left Group
+            html += `<div class="seating-row-group">`;
+            for (let i = 1; i <= SEATS_PER_ROW_SIDE; i++) {
+                const seatId = `${row}${i}`;
+                const isOccupied = selected.showtime.occupiedSeats.includes(seatId);
+                const isSelected = selected.seats.some(s => s.id === seatId);
+                
+                html += `
+                    <div class="seat ${seatWidthClass} ${tier.priceClass} rounded flex items-center justify-center font-bold
+                        ${isOccupied ? 'occupied' : ''} ${isSelected ? 'selected' : ''}"
+                        onclick="toggleSeatSelection('${seatId}', ${isOccupied}, ${basePrice})"
+                        data-seat="${seatId}">
+                        ${isReclinerRow ? '<i class="fas fa-couch text-sm"></i>' : i}
+                    </div>
+                `;
+            }
+            html += `</div>`;
+            
+            // Center Aisle
+            html += `<div class="center-aisle"></div>`;
+
+            // Right Group
+            html += `<div class="seating-row-group">`;
+            for (let i = SEATS_PER_ROW_SIDE + 1; i <= SEATS_PER_ROW_SIDE * 2; i++) {
+                const seatId = `${row}${i}`;
+                const isOccupied = selected.showtime.occupiedSeats.includes(seatId);
+                const isSelected = selected.seats.some(s => s.id === seatId);
+                
+                html += `
+                    <div class="seat ${seatWidthClass} ${tier.priceClass} rounded flex items-center justify-center font-bold
+                        ${isOccupied ? 'occupied' : ''} ${isSelected ? 'selected' : ''}"
+                        onclick="toggleSeatSelection('${seatId}', ${isOccupied}, ${basePrice})"
+                        data-seat="${seatId}">
+                        ${isReclinerRow ? '<i class="fas fa-couch text-sm"></i>' : i}
+                    </div>
+                `;
+            }
+            html += `</div>`;
+
+            // Row Label (Right side)
+            html += `<div class="seating-row-label text-center">${row}</div>`;
+            
+            html += `</div>`;
+        });
+        return html;
+    }
+
+    function toggleSeatSelection(seatId, isOccupied, basePrice) {
+        if (isOccupied) return;
+
+        const el = document.querySelector(`[data-seat="${seatId}"]`);
+        const row = seatId.charAt(0);
+        const seatTier = SEAT_TIERS[row];
+        const finalPrice = basePrice + seatTier.surcharge;
+
+        if (el.classList.contains('selected')) {
+            selected.seats = selected.seats.filter(s => s.id !== seatId);
+            el.classList.remove('selected');
+        } else {
+            selected.seats.push({
+                id: seatId,
+                basePrice: basePrice,
+                surcharge: seatTier.surcharge,
+                finalPrice: finalPrice,
+                type: seatTier.type
+            });
+            el.classList.add('selected');
+        }
+
+        document.getElementById('selectedSeatsList').textContent = selected.seats.map(s => s.id).join(', ') || 'None';
+        document.getElementById('ticketCount').textContent = selected.seats.length;
+        document.getElementById('seatTotalDisplay').textContent = calculateTotal();
+        
+        const continueBtn = document.getElementById('continueBtn2');
+        if (selected.seats.length > 0) {
+            continueBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            continueBtn.disabled = false;
+        } else {
+            continueBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            continueBtn.disabled = true;
+        }
+    }
+
+
+    // --- Step 3: Terms & Food Selection ---
+    function renderStep3_Food(content, errorHtml) {
+        const foodItemsHTML = data.foodItems.map(item => {
+            const cartItem = selected.food.find(f => f.id === item.id);
+            const quantity = cartItem ? cartItem.quantity : 0;
+            return `
+                <div class="bg-white rounded-lg p-4 flex items-center shadow-md border border-gray-100">
+                    <img src="${item.img}" alt="${item.name}" class="w-16 h-16 rounded-lg mr-4 object-cover border">
+                    <div class="flex-grow">
+                        <h5 class="font-bold text-gray-800">${item.name}</h5>
+                        <p class="text-sm text-gray-500 mb-2">${item.desc}</p>
+                        <span class="text-purple-600 font-black">₹${item.price}</span>
+                    </div>
+                    <div class="flex items-center">
+                        <button onclick="updateFoodCart('${item.id}', -1)" class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition"><i class="fas fa-minus text-xs"></i></button>
+                        <span id="qty-${item.id}" class="mx-2 w-8 text-center font-bold">${quantity}</span>
+                        <button onclick="updateFoodCart('${item.id}', 1)" class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition"><i class="fas fa-plus text-xs"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        content.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 border-r pr-8">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4">Accept Terms & Conditions</h4>
+                    ${errorHtml}
+                    <div class="h-64 overflow-y-auto bg-gray-50 border border-gray-300 p-4 rounded-lg text-sm text-gray-700 space-y-2 shadow-inner">
+                        <p class="font-bold text-purple-700">1. Cancellation Policy:</p>
+                        <p>Cancellation is permitted only up to **2 hours** prior to showtime. A **75% refund** will be processed. Convenience fees are non-refundable.</p>
+                        <p class="font-bold text-purple-700">2. Seat Tiers & Surcharges:</p>
+                        <p>Recliner (₹${SEAT_TIERS.A.surcharge}) and Premium (₹${SEAT_TIERS.C.surcharge}) seating sections apply surcharges over the base ticket price.</p>
+                        <p class="font-bold text-purple-700">3. Outside F&B:</p>
+                        <p>Outside food and beverages are **strictly prohibited**.</p>
+                        <p class="font-bold text-purple-700">4. ID & Entry:</p>
+                        <p>Please carry a valid photo ID. Entry is typically closed 15 minutes after the show starts.</p>
+                    </div>
+                    <div class="mt-4 flex items-center">
+                        <input type="checkbox" id="acceptTerms" class="h-5 w-5 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                        <label for="acceptTerms" class="ml-2 text-base font-bold text-gray-800">I accept the Terms & Conditions.</label>
+                    </div>
+                </div>
+                
+                <div class="lg:col-span-2">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4">Add Snacks & Drinks (Optional)</h4>
+                    <div class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                        ${foodItemsHTML}
+                    </div>
+                </div>
+            </div>
+
+            <div class="sticky bottom-0 bg-white p-4 border-t shadow-2xl flex flex-col md:flex-row justify-between items-center mt-6">
+                <div>
+                    <span class="text-lg font-bold text-gray-700">Summary: ${selected.seats.length} Seats | ${selected.food.length} Food Items</span>
+                    <p class="text-xs text-gray-500">Selected Seats: ${selected.seats.map(s => s.id).join(', ')}</p>
+                </div>
+                <div class="text-right my-2 md:my-0">
+                    <span class="text-3xl font-black text-purple-600">PAYABLE: ₹<span id="finalTotalDisplay">${calculateTotal()}</span></span>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="renderStep(2)" class="bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-300 transition">Back</button>
+                    <button onclick="checkTermsAndContinue()" id="continueBtn3" 
+                            class="bg-purple-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-purple-700 transition shadow-lg">
+                        Proceed to Payment
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function updateFoodCart(id, change) {
+        const qtyEl = document.getElementById(`qty-${id}`);
+        let quantity = parseInt(qtyEl.textContent) + change;
+        if (quantity < 0) quantity = 0;
+
+        let cartItem = selected.food.find(f => f.id === id);
+        const itemData = data.foodItems.find(f => f.id === id);
+
+        if (quantity > 0) {
+            if (cartItem) {
+                cartItem.quantity = quantity;
+            } else {
+                selected.food.push({ ...itemData, quantity: quantity });
+            }
+        } else {
+            selected.food = selected.food.filter(f => f.id !== id);
+        }
+        
+        qtyEl.textContent = quantity;
+        document.getElementById('finalTotalDisplay').textContent = calculateTotal();
+    }
+
+    function checkTermsAndContinue() {
+        const accepted = document.getElementById('acceptTerms').checked;
+        if (accepted) {
+            renderStep(4);
+        } else {
+            renderStep(3, '<p class="text-red-500 mb-4 font-bold text-center"><i class="fas fa-exclamation-circle mr-2"></i>You must accept the terms to proceed to payment.</p>');
+        }
+    }
+
+
+    // --- Step 4: Contact & Payment ---
+    function renderStep4_ContactPayment(content, errorHtml) {
+        content.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 border-r pr-8">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4">Confirm Contact Details</h4>
+                    <form id="contactForm" onsubmit="event.preventDefault(); saveContactAndShowPayment()">
+                        ${errorHtml}
+                        <div class="mb-4">
+                            <label for="email" class="block text-gray-700 text-sm font-bold mb-2">Email (Ticket Delivery)</label>
+                            <input type="email" id="email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="your.email@example.com" value="${selected.contact.email}">
+                        </div>
+                        <div class="mb-6">
+                            <label for="mobile" class="block text-gray-700 text-sm font-bold mb-2">Mobile Number (SMS)</label>
+                            <input type="tel" id="mobile" required pattern="[0-9]{10}" maxlength="10" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="10 digit number" value="${selected.contact.mobile}">
+                        </div>
+                        <button type="submit" id="contactBtn" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition">Confirm Contact</button>
+                    </form>
+                </div>
+                
+                <div class="lg:col-span-2">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4">Payment & Booking Summary</h4>
+                    
+                    <div class="bg-purple-50 p-4 rounded-xl mb-6 border border-purple-200 shadow-md">
+                        <p class="text-lg font-black text-purple-800 mb-1">${selected.movie.title} | ${selected.showtime.time} | ${selected.showtime.format}</p>
+                        <p class="text-sm text-purple-700 mb-2"><i class="fas fa-video mr-2"></i>${selected.showtime.theatre}, ${currentCity}</p>
+                        <p class="text-sm text-purple-700 mb-2"><i class="fas fa-calendar-alt mr-2"></i>${new Date(selected.showtime.date).toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                        <p class="text-sm text-purple-700"><i class="fas fa-chair mr-2"></i>Seats: ${selected.seats.map(s => s.id).join(', ')}</p>
+                        ${selected.food.length > 0 ? `<p class="text-sm text-purple-700"><i class="fas fa-utensils mr-2"></i>Food: ${selected.food.map(f => `${f.name} x${f.quantity}`).join(', ')}</p>` : ''}
+                    </div>
+
+                    <div id="paymentOptionsContainer" class="opacity-0">
+                        <h5 class="text-lg font-black text-gray-800 mb-3">Choose Payment Method</h5>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <button class="payment-btn bg-white border p-3 rounded-xl text-center shadow hover:shadow-lg" onclick="showPaymentForm('UPI')"><i class="fas fa-qrcode text-3xl text-green-500 mb-2"></i><span class="text-sm block font-medium">UPI Apps</span></button>
+                            <button class="payment-btn bg-white border p-3 rounded-xl text-center shadow hover:shadow-lg" onclick="showPaymentForm('Credit/Debit Card')"><i class="fas fa-credit-card text-3xl text-blue-500 mb-2"></i><span class="text-sm block font-medium">Card</span></button>
+                            <button class="payment-btn bg-white border p-3 rounded-xl text-center shadow hover:shadow-lg" onclick="showPaymentForm('Mobile Wallet')"><i class="fas fa-wallet text-3xl text-orange-500 mb-2"></i><span class="text-sm block font-medium">Wallet</span></button>
+                            <button class="payment-btn bg-white border p-3 rounded-xl text-center shadow hover:shadow-lg" onclick="showPaymentForm('Net Banking')"><i class="fas fa-bank text-3xl text-purple-500 mb-2"></i><span class="text-sm block font-medium">Net Banking</span></button>
+                            <button class="payment-btn bg-white border p-3 rounded-xl text-center shadow hover:shadow-lg" onclick="showPaymentForm('Gift Voucher')"><i class="fas fa-gift text-3xl text-red-500 mb-2"></i><span class="text-sm block font-medium">Gift Voucher</span></button>
+                            <button class="payment-btn bg-white border p-3 rounded-xl text-center shadow hover:shadow-lg" onclick="showPaymentForm('Pay Later')"><i class="fas fa-hourglass-half text-3xl text-gray-500 mb-2"></i><span class="text-sm block font-medium">Pay Later</span></button>
+                        </div>
+                    </div>
+                    
+                    <div id="paymentFormContainer" class="mt-6"></div>
+                </div>
+            </div>
+
+            <div class="sticky bottom-0 bg-white p-4 border-t shadow-2xl flex flex-col md:flex-row justify-between items-center mt-6">
+                <span class="text-lg font-bold text-gray-700">Total Seats: ${selected.seats.length} | Food: ${selected.food.length}</span>
+                <span class="text-4xl font-black text-purple-600">TOTAL: ₹<span id="paymentTotalDisplay">${calculateTotal()}</span></span>
+                <button onclick="renderStep(3)" class="bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-bold hover:bg-gray-300 transition my-2 md:my-0">Back</button>
+            </div>
+        `;
+        
+        const container = document.getElementById('paymentOptionsContainer');
+        if (selected.contact.email && selected.contact.mobile.length === 10) {
+            container.style.opacity = 1;
+            document.getElementById('contactBtn').classList.add('hidden');
+            document.getElementById('email').readOnly = true;
+            document.getElementById('mobile').readOnly = true;
+        }
+    }
+    
+    function saveContactAndShowPayment() {
+        const form = document.getElementById('contactForm');
+        const email = document.getElementById('email').value;
+        const mobile = document.getElementById('mobile').value;
+
+        if (form.checkValidity() && mobile.length === 10) {
+            selected.contact.email = email;
+            selected.contact.mobile = mobile;
+            
+            document.getElementById('contactBtn').classList.add('hidden');
+            document.getElementById('email').readOnly = true;
+            document.getElementById('mobile').readOnly = true;
+            
+            const container = document.getElementById('paymentOptionsContainer');
+            container.style.opacity = 1;
+
+        } else {
+            renderStep(4, '<p class="text-red-500 mb-4 font-bold text-center"><i class="fas fa-exclamation-circle mr-2"></i>Please enter a valid email and 10-digit mobile number.</p>');
+        }
+    }
+
+    function showPaymentForm(method) {
+        const formContainer = document.getElementById('paymentFormContainer');
+        let formHTML = '';
+        
+        switch(method) {
+            case 'Credit/Debit Card':
+                formHTML = `
+                    <div class="payment-form bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h5 class="text-lg font-bold text-gray-800 mb-4">Card Details</h5>
+                        <form onsubmit="event.preventDefault(); processPayment('${method}')">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Card Number</label>
+                                <div class="card-input-group">
+                                    <input type="text" id="cardNumber" required maxlength="19" pattern="[0-9]{16,19}" 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500 pr-12" 
+                                           placeholder="1234 5678 9012 3456">
+                                    <i class="fas fa-credit-card card-icon"></i>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-gray-700 text-sm font-bold mb-2">Expiry Date</label>
+                                    <input type="text" id="expiryDate" required maxlength="5" pattern="[0-9]{2}/[0-9]{2}" 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="MM/YY">
+                                </div>
+                                <div>
+                                    <label class="block text-gray-700 text-sm font-bold mb-2">CVV</label>
+                                    <input type="text" id="cvv" required maxlength="4" pattern="[0-9]{3,4}" 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="123">
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Cardholder Name</label>
+                                <input type="text" id="cardHolderName" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="John Doe">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Billing Address</label>
+                                <textarea id="billingAddress" required rows="2" 
+                                          class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                          placeholder="123 Main St, City, State 12345"></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition">
+                                Pay ₹${calculateTotal()}
+                            </button>
+                        </form>
+                    </div>
+                `;
+                break;
+                
+            case 'UPI':
+                formHTML = `
+                    <div class="payment-form bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h5 class="text-lg font-bold text-gray-800 mb-4">UPI Payment</h5>
+                        <form onsubmit="event.preventDefault(); processPayment('${method}')">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Select UPI App</label>
+                                <select id="upiApp" required class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                                    <option value="">Choose your UPI app</option>
+                                    <option value="googlepay">Google Pay</option>
+                                    <option value="phonepe">PhonePe</option>
+                                    <option value="paytm">Paytm</option>
+                                    <option value="amazonpay">Amazon Pay</option>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">UPI ID</label>
+                                <input type="text" id="upiId" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="yourname@upi">
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                                <p class="text-sm text-blue-700 font-medium mb-2">Quick Steps:</p>
+                                <ol class="text-sm text-blue-600 space-y-1 list-decimal list-inside">
+                                    <li>Open your UPI app</li>
+                                    <li>Enter the UPI ID shown above</li>
+                                    <li>Verify the amount (₹${calculateTotal()})</li>
+                                    <li>Enter your UPI PIN to complete payment</li>
+                                </ol>
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition">
+                                Generate UPI Request
+                            </button>
+                        </form>
+                    </div>
+                `;
+                break;
+                
+            case 'Mobile Wallet':
+                formHTML = `
+                    <div class="payment-form bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h5 class="text-lg font-bold text-gray-800 mb-4">Mobile Wallet</h5>
+                        <form onsubmit="event.preventDefault(); processPayment('${method}')">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Select Wallet</label>
+                                <select id="wallet" required class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                                    <option value="">Choose your wallet</option>
+                                    <option value="paytm">Paytm Wallet</option>
+                                    <option value="phonepe">PhonePe Wallet</option>
+                                    <option value="amazon">Amazon Pay Balance</option>
+                                    <option value="mobikwik">MobiKwik</option>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Mobile Number</label>
+                                <input type="tel" id="walletMobile" required pattern="[0-9]{10}" maxlength="10" 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="Enter registered mobile number">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Wallet PIN/Password</label>
+                                <input type="password" id="walletPin" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="Enter your wallet PIN">
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition">
+                                Pay ₹${calculateTotal()}
+                            </button>
+                        </form>
+                    </div>
+                `;
+                break;
+                
+            case 'Net Banking':
+                formHTML = `
+                    <div class="payment-form bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h5 class="text-lg font-bold text-gray-800 mb-4">Net Banking</h5>
+                        <form onsubmit="event.preventDefault(); processPayment('${method}')">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Select Bank</label>
+                                <select id="bank" required class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                                    <option value="">Choose your bank</option>
+                                    <optgroup label="Popular Banks">
+                                        <option value="sbi">State Bank of India</option>
+                                        <option value="hdfc">HDFC Bank</option>
+                                        <option value="icici">ICICI Bank</option>
+                                        <option value="axis">Axis Bank</option>
+                                        <option value="kotak">Kotak Mahindra Bank</option>
+                                    </optgroup>
+                                    <optgroup label="Other Banks">
+                                        <option value="pnb">Punjab National Bank</option>
+                                        <option value="bob">Bank of Baroda</option>
+                                        <option value="canara">Canara Bank</option>
+                                        <option value="union">Union Bank of India</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Account Number</label>
+                                <input type="text" id="accountNumber" required pattern="[0-9]{9,18}" 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="Enter your account number">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">IFSC Code</label>
+                                <input type="text" id="ifscCode" required pattern="[A-Z]{4}[0-9]{7}" 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500 uppercase" 
+                                           placeholder="SBIN0001234">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Account Holder Name</label>
+                                <input type="text" id="accountHolder" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="Enter account holder name">
+                            </div>
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                                <p class="text-sm text-green-700 font-medium">You will be redirected to your bank's secure payment gateway</p>
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition">
+                                Pay ₹${calculateTotal()}
+                            </button>
+                        </form>
+                    </div>
+                `;
+                break;
+                
+            case 'Gift Voucher':
+                formHTML = `
+                    <div class="payment-form bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h5 class="text-lg font-bold text-gray-800 mb-4">Gift Voucher</h5>
+                        <form onsubmit="event.preventDefault(); processPayment('${method}')">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Voucher Code</label>
+                                <input type="text" id="voucherCode" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500 uppercase" 
+                                           placeholder="Enter your voucher code">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Voucher PIN</label>
+                                <input type="password" id="voucherPin" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="Enter voucher PIN">
+                            </div>
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                                <p class="text-sm text-yellow-700 font-medium mb-2">Voucher Balance: ₹${Math.floor(Math.random() * 5000) + 1000}</p>
+                                <p class="text-sm text-gray-600">Amount to be deducted: ₹${calculateTotal()}</p>
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition">
+                                Apply Voucher & Pay
+                            </button>
+                        </form>
+                    </div>
+                `;
+                break;
+                
+            case 'Pay Later':
+                formHTML = `
+                    <div class="payment-form bg-white border border-gray-200 rounded-xl p-6 shadow-lg">
+                        <h5 class="text-lg font-bold text-gray-800 mb-4">Pay Later</h5>
+                        <form onsubmit="event.preventDefault(); processPayment('${method}')">
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Select Pay Later Service</label>
+                                <select id="payLaterService" required class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                                    <option value="">Choose service</option>
+                                    <option value="simpl">Simpl</option>
+                                    <option value="lazy">LazyPay</option>
+                                    <option value="zip">Zip</option>
+                                    <option value="slice">Slice</option>
+                                    <option value="mobikwik">MobiKwik ZIP</option>
+                                </select>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Mobile Number</label>
+                                <input type="tel" id="payLaterMobile" required pattern="[0-9]{10}" maxlength="10" 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="Enter registered mobile number">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Email ID</label>
+                                <input type="email" id="payLaterEmail" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" 
+                                           placeholder="Enter your email address">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-gray-700 text-sm font-bold mb-2">Date of Birth</label>
+                                <input type="date" id="payLaterDOB" required 
+                                           class="payment-input w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                                <p class="text-sm text-blue-700 font-medium mb-2">EMI Details:</p>
+                                <p class="text-sm text-gray-600">3 EMIs of ₹${Math.ceil(calculateTotal() / 3)} each</p>
+                                <p class="text-sm text-gray-600">No interest, no hidden charges</p>
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition">
+                                Pay ₹${calculateTotal()} Later
+                            </button>
+                        </form>
+                    </div>
+                `;
+                break;
+        }
+        
+        formContainer.innerHTML = formHTML;
+    }
+
+    function processPayment(method) {
+        if (!selected.contact.email || selected.contact.mobile.length !== 10) {
+            return renderStep(4, '<p class="text-red-500 mb-4 font-bold text-center"><i class="fas fa-exclamation-circle mr-2"></i>Please confirm contact details before payment.</p>');
+        }
+        
+        const content = document.getElementById('bookingContent');
+        content.innerHTML = `
+            <div class="text-center py-12">
+                <div class="loading-spinner mx-auto mb-6 border-4 border-t-4 border-gray-200 border-t-purple-600 w-12 h-12 rounded-full animate-spin"></div>
+                <h3 class="text-2xl font-black text-gray-800 mb-2">Securing Transaction via ${method}...</h3>
+                <p class="text-gray-600">This may take a moment. Do not refresh the page.</p>
+                <p class="text-lg text-purple-600 font-bold mt-4">Amount: ₹${calculateTotal()}</p>
+            </div>
+        `;
+        
+        setTimeout(() => {
+            const newBooking = {
+                id: Date.now(),
+                movieId: selected.movie.id,
+                movieTitle: selected.movie.title,
+                city: currentCity,
+                theatre: selected.showtime.theatre,
+                date: new Date(selected.showtime.date).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' }),
+                time: selected.showtime.time,
+                format: selected.showtime.format,
+                seats: selected.seats.map(s => s.id),
+                food: selected.food,
+                contact: selected.contact,
+                paymentMethod: method,
+                total: selected.total
+            };
+
+            data.bookings.push(newBooking);
+            updateLocalStorage();
+            closeBookingModal();
+            showConfirmationModal(newBooking.id);
+            loadBookings();
+        }, 3000);
+    }
+    
+    // --- Final Confirmation Modal ---
+
+    function showConfirmationModal(bookingId) {
+        const booking = data.bookings.find(b => b.id === bookingId);
+        if (!booking) return;
+
+        const modal = document.getElementById('confirmationModal');
+        
+        modal.innerHTML = `
+            <div class="bg-white rounded-xl max-w-lg w-full p-6 transform scale-100 opacity-100 shadow-2xl">
+                <div class="flex justify-end">
+                    <button onclick="closeConfirmationModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                </div>
+                <div class="text-center">
+                    <i class="fas fa-check-circle text-7xl text-green-500 mb-4 animate-bounce"></i>
+                    <h3 class="text-3xl font-black text-gray-800 mb-4">Booking Successful!</h3>
+                    
+                    <div class="qr-placeholder mx-auto mb-4 p-2">
+                        <i class="fas fa-qrcode text-5xl text-purple-600"></i>
+                        <p class="text-xs text-gray-600 mt-2 font-bold">TICKET ID: ${booking.id}</p>
+                    </div>
+                    <p class="text-gray-600 mb-6 font-medium">Your ticket has been delivered to **${booking.contact.email}**</p>
+                </div>
+                <div class="bg-gray-100 rounded-xl p-6 text-left border border-purple-300">
+                    <h4 class="font-black text-xl text-purple-700 mb-3">${booking.movieTitle} (${booking.format})</h4>
+                    <div class="grid grid-cols-2 gap-y-2 text-sm">
+                        <p><strong>Theatre:</strong> ${booking.theatre}</p>
+                        <p><strong>Date:</strong> ${booking.date}</p>
+                        <p><strong>Time:</strong> ${booking.time}</p>
+                        <p class="col-span-2"><strong>Seats:</strong> <span class="font-bold text-purple-600">${booking.seats.join(', ')}</span></p>
+                    </div>
+                </div>
+                <div class="flex space-x-4 mt-6">
+                    <button onclick="downloadTicket(${booking.id})" class="flex-1 bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition shadow-lg"><i class="fas fa-download mr-2"></i>Download Ticket</button>
+                    <button onclick="closeConfirmationModal()" class="flex-1 bg-gray-200 text-gray-800 py-3 rounded-lg font-bold hover:bg-gray-300 transition">Done</button>
+                </div>
+            </div>
+        `;
+        modal.classList.remove('hidden');
+    }
+
+    function closeConfirmationModal() {
+        document.getElementById('confirmationModal').classList.add('hidden');
+    }
+
+    // --- Admin Functions ---
+    function toggleAdminMode() {
+        if (isAdminMode) {
+            isAdminMode = false;
+            document.getElementById('adminToggle').innerHTML = '<i class="fas fa-user-shield mr-2"></i>Admin Mode';
+            document.getElementById('adminToggleMobile').innerHTML = '<i class="fas fa-user-shield mr-2"></i>Admin Mode';
+            document.getElementById('adminControls').classList.add('hidden');
+            loadMovies();
+            loadBookings();
+            return;
+        }
+        
+        // Show admin login modal
+        showAdminLoginModal();
+    }
+
+    function showAdminLoginModal() {
+        const modal = document.getElementById('adminLoginModal');
+        modal.classList.remove('hidden');
+        modal.innerHTML = `
+            <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-6 border-b pb-3">
+                    <h3 class="text-2xl font-black text-gray-800">Admin Login</h3>
+                    <button onclick="closeAdminLoginModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                </div>
+                <form onsubmit="handleAdminLogin(event)">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Username</label>
+                        <input type="text" id="adminUsername" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="Enter admin username">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                        <input type="password" id="adminPassword" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="Enter admin password">
+                    </div>
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4" id="adminLoginError" style="display: none;">
+                        <p class="text-sm text-red-700 font-medium">Incorrect credentials. Please try again.</p>
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition shadow-lg">Login to Admin Panel</button>
+                </form>
+            </div>
+        `;
+    }
+
+    function closeAdminLoginModal() {
+        document.getElementById('adminLoginModal').classList.add('hidden');
+    }
+
+    function handleAdminLogin(event) {
+        event.preventDefault();
+        const username = document.getElementById('adminUsername').value;
+        const password = document.getElementById('adminPassword').value;
+        
+        if (username === 'Dwaraka' && password === 'Avengers@8210') {
+            isAdminMode = true;
+            document.getElementById('adminToggle').innerHTML = '<i class="fas fa-user-shield mr-2"></i>Exit Admin Mode';
+            document.getElementById('adminToggleMobile').innerHTML = '<i class="fas fa-user-shield mr-2"></i>Exit Admin Mode';
+            document.getElementById('adminControls').classList.remove('hidden');
+            closeAdminLoginModal();
+            loadMovies();
+            loadBookings();
+            alert('Admin Mode ON: Full CRUD operations enabled.');
+        } else {
+            // Show error message
+            const errorDiv = document.getElementById('adminLoginError');
+            errorDiv.style.display = 'block';
+            
+            // Clear password field
+            document.getElementById('adminPassword').value = '';
+            
+            // Shake the form
+            const form = document.querySelector('#adminLoginModal form');
+            form.classList.add('animate-pulse');
+            setTimeout(() => form.classList.remove('animate-pulse'), 500);
+        }
+    }
+
+    function showAddMovieModal() {
+        const modal = document.getElementById('addMovieModal');
+        modal.classList.remove('hidden');
+        modal.innerHTML = `
+            <div class="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-6 border-b pb-3">
+                    <h3 class="text-2xl font-black text-gray-800">Add New Movie</h3>
+                    <button onclick="closeAddMovieModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                </div>
+                <form onsubmit="event.preventDefault(); handleAddMovie(event)">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Movie Title</label>
+                            <input type="text" id="movieTitle" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="Enter movie title">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Genre</label>
+                            <input type="text" id="movieGenre" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="e.g., Action, Drama">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Rating (1-10)</label>
+                            <input type="number" id="movieRating" required min="1" max="10" step="0.1" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="8.5">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Duration (min)</label>
+                            <input type="number" id="movieDuration" required min="60" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="150">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Price (₹)</label>
+                            <input type="number" id="moviePrice" required min="50" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="250">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Language (comma separated)</label>
+                            <input type="text" id="movieLanguage" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="Hindi, English, Tamil">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Director</label>
+                        <input type="text" id="movieDirector" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="Director name">
+                    </div>
+                    
+                    <!-- Image URL Section -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Movie Poster URL</label>
+                        <input type="url" id="moviePosterUrl" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="https://example.com/poster.jpg">
+                        <div class="mt-2">
+                            <img id="posterPreview" class="w-32 h-48 object-cover rounded-lg shadow-md" style="display: none;">
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-4">
+                        <button type="button" onclick="closeAddMovieModal()" class="bg-gray-200 text-gray-800 px-6 py-2 rounded-lg font-bold hover:bg-gray-300 transition">Cancel</button>
+                        <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-purple-700 transition">Add Movie</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        
+        // Add event listener for poster URL input
+        document.getElementById('moviePosterUrl').addEventListener('input', function() {
+            const url = this.value;
+            const preview = document.getElementById('posterPreview');
+            
+            if (url) {
+                preview.src = url;
+                preview.style.display = 'block';
+                preview.onerror = function() {
+                    this.style.display = 'none';
+                    alert('Invalid image URL. Please enter a valid image URL.');
+                };
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+    }
+
+    function closeAddMovieModal() {
+        document.getElementById('addMovieModal').classList.add('hidden');
+    }
+
+    function handleAddMovie(event) {
+        event.preventDefault();
+        
+        const posterUrl = document.getElementById('moviePosterUrl').value;
+        
+        const newMovie = {
+            id: Date.now(),
+            title: document.getElementById('movieTitle').value,
+            genre: document.getElementById('movieGenre').value,
+            rating: parseFloat(document.getElementById('movieRating').value),
+            duration: parseInt(document.getElementById('movieDuration').value),
+            poster: posterUrl,
+            price: parseInt(document.getElementById('moviePrice').value),
+            language: document.getElementById('movieLanguage').value.split(',').map(lang => lang.trim()),
+            director: document.getElementById('movieDirector').value,
+            cast: [],
+            crew: []
+        };
+        
+        data.movies.push(newMovie);
+        updateLocalStorage();
+        closeAddMovieModal();
+        loadMovies();
+        alert('Movie added successfully!');
+    }
+
+    function showEditMovieModal(movieId) {
+        const movie = data.movies.find(m => m.id === movieId);
+        if (!movie) return;
+        
+        const modal = document.getElementById('editMovieModal');
+        modal.classList.remove('hidden');
+        modal.innerHTML = `
+            <div class="bg-white rounded-xl max-w-2xl w-full p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-6 border-b pb-3">
+                    <h3 class="text-2xl font-black text-gray-800">Edit Movie</h3>
+                    <button onclick="closeEditMovieModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                </div>
+                <form onsubmit="event.preventDefault(); handleEditMovie(event, ${movieId})">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Movie Title</label>
+                            <input type="text" id="editMovieTitle" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.title}">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Genre</label>
+                            <input type="text" id="editMovieGenre" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.genre}">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Rating (1-10)</label>
+                            <input type="number" id="editMovieRating" required min="1" max="10" step="0.1" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.rating}">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Duration (min)</label>
+                            <input type="number" id="editMovieDuration" required min="60" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.duration}">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Price (₹)</label>
+                            <input type="number" id="editMoviePrice" required min="50" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.price}">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Language (comma separated)</label>
+                            <input type="text" id="editMovieLanguage" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.language.join(', ')}">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Director</label>
+                        <input type="text" id="editMovieDirector" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.director}">
+                    </div>
+                    
+                    <!-- Image URL Section -->
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Movie Poster URL</label>
+                        <div class="mb-3">
+                            <img src="${movie.poster}" alt="${movie.title}" class="w-32 h-48 object-cover rounded-lg shadow-md">
+                        </div>
+                        <input type="url" id="editMoviePosterUrl" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" value="${movie.poster}">
+                        <div class="mt-2">
+                            <img id="editPosterPreview" class="w-32 h-48 object-cover rounded-lg shadow-md" style="display: none;">
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-4">
+                        <button type="button" onclick="closeEditMovieModal()" class="bg-gray-200 text-gray-800 px-6 py-2 rounded-lg font-bold hover:bg-gray-300 transition">Cancel</button>
+                        <button type="submit" class="bg-purple-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-purple-700 transition">Update Movie</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        
+        // Add event listener for poster URL input
+        document.getElementById('editMoviePosterUrl').addEventListener('input', function() {
+            const url = this.value;
+            const preview = document.getElementById('editPosterPreview');
+            
+            if (url) {
+                preview.src = url;
+                preview.style.display = 'block';
+                preview.onerror = function() {
+                    this.style.display = 'none';
+                    alert('Invalid image URL. Please enter a valid image URL.');
+                };
+            } else {
+                preview.style.display = 'none';
+            }
+        });
+    }
+
+    function closeEditMovieModal() {
+        document.getElementById('editMovieModal').classList.add('hidden');
+    }
+
+    function handleEditMovie(event, movieId) {
+        event.preventDefault();
+        
+        const movieIndex = data.movies.findIndex(m => m.id === movieId);
+        if (movieIndex === -1) return;
+        
+        const posterUrl = document.getElementById('editMoviePosterUrl').value;
+        
+        data.movies[movieIndex] = {
+            ...data.movies[movieIndex],
+            title: document.getElementById('editMovieTitle').value,
+            genre: document.getElementById('editMovieGenre').value,
+            rating: parseFloat(document.getElementById('editMovieRating').value),
+            duration: parseInt(document.getElementById('editMovieDuration').value),
+            poster: posterUrl,
+            price: parseInt(document.getElementById('editMoviePrice').value),
+            language: document.getElementById('editMovieLanguage').value.split(',').map(lang => lang.trim()),
+            director: document.getElementById('editMovieDirector').value
+        };
+        
+        updateLocalStorage();
+        closeEditMovieModal();
+        loadMovies();
+        alert('Movie updated successfully!');
+    }
+
+    function deleteMovie(movieId) {
+        if (confirm(`Are you sure you want to delete this movie? This action cannot be undone.`)) {
+            data.movies = data.movies.filter(m => m.id !== movieId);
+            updateLocalStorage();
+            loadMovies();
+            alert('Movie deleted successfully!');
+        }
+    }
+
+    function exportData() {
+        const dataStr = JSON.stringify(data, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cinemax_data.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        alert('Data exported successfully!');
+    }
+
+    // --- Utility Functions ---
+    function showLoginModal() {
+        document.getElementById('loginModal').classList.remove('hidden');
+        document.getElementById('loginModal').innerHTML = `
+            <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl">
+                <div class="flex justify-between items-center mb-6 border-b pb-3">
+                    <h3 class="text-2xl font-black text-gray-800">Login to CineMax</h3>
+                    <button onclick="closeLoginModal()" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times text-2xl"></i></button>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
+                        <input type="email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="user@showtime.com">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                        <input type="password" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500" placeholder="••••••••••••">
+                    </div>
+                    <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-lg font-bold hover:bg-purple-700 transition shadow-lg">Login</button>
+                </form>
+                <p class="text-center text-gray-600 mt-4 text-sm">Don't have an account? <a href="#" class="text-purple-600 font-bold hover:underline">Sign up</a></p>
+            </div>
+        `;
+    }
+
+    function closeLoginModal() {
+        document.getElementById('loginModal').classList.add('hidden');
+    }
+
+    function handleLogin(event) {
+        event.preventDefault();
+        closeLoginModal();
+        alert('Login successful! Welcome to ShowTime CineMax (Demo Mode).');
+    }
+
+    function toggleMobileMenu() {
+        document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    function downloadTicket(bookingId) {
+        const booking = data.bookings.find(b => b.id === bookingId);
+        alert(`Downloading Ticket for ${booking.movieTitle}...\n\nBooking ID: #${booking.id}\nSeats: ${booking.seats.join(', ')}\nTotal: ₹${booking.total}\n(This is a simulation of PDF/QR code download)`);
+    }
+
+    function cancelBooking(bookingId) {
+        if (confirm('Are you sure you want to cancel this booking? A 75% refund will be processed.')) {
+            data.bookings = data.bookings.filter(b => b.id !== bookingId);
+            updateLocalStorage();
+            loadBookings();
+            alert('Booking cancelled and refund processed (Simulation).');
+        }
+    }
+</script>
+</body>
+</html>
